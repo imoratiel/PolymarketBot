@@ -1,0 +1,23 @@
+services:
+  backend:
+    build: ./backend
+    restart: always
+    volumes:
+      - polymarket_data:/app/data
+    environment:
+      - DB_PATH=/app/data/polymarket.db
+      - INITIAL_BALANCE=10000
+      - BOT_INTERVAL=60
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    restart: always
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+
+volumes:
+  polymarket_data:
