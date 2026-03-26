@@ -69,6 +69,39 @@ cd backend && python -m venv .venv
 cd frontend && npm install && npm run dev
 ```
 
+## Configuration (env vars)
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `INITIAL_BALANCE` | `10000` | Starting paper balance in USD |
+| `BOT_INTERVAL` | `60` | Seconds between bot ticks |
+| `MAX_POSITIONS` | `5` | Max concurrent open positions |
+| `MAX_POSITION_SIZE` | `200` | Max USD per position |
+| `DB_PATH` | `polymarket.db` | SQLite path |
+
+Bot parameters (`max_positions`, `max_position_size`, `min_probability`, `max_probability`, `min_volume`) are also configurable from the UI and persisted in `bot_config` table — these override env defaults at runtime.
+
+## Strategies
+
+| Strategy | Entry | Exit |
+|----------|-------|------|
+| **Momentum** | YES/NO price ≥ 0.70 | Stop-loss at −20% |
+| **Value** | YES/NO price ≤ 0.05 | Take-profit at +30% |
+| **Combined** | Runs both (60% momentum / 40% value budget) | Per-strategy rules |
+
+## API endpoints
+
+All under `/api`. Full interactive docs at `http://localhost:8000/docs`.
+
+- `GET /api/markets` — list markets (`search`, `limit`, `offset` params)
+- `GET /api/portfolio` — portfolio summary
+- `GET /api/positions` — open positions with live P&L
+- `GET /api/trades` — trade history
+- `POST /api/trade/buy` / `POST /api/trade/sell` — manual orders
+- `POST /api/paper/reset` — reset to initial balance
+- `GET /api/bot/status`, `POST /api/bot/start`, `POST /api/bot/stop`, `PUT /api/bot/config`
+- `WS /ws` — real-time portfolio and trade updates
+
 ## Important constraints
 
 - The CLOB `/prices` bulk endpoint returns 400 — always use `get_prices_bulk()` which fires concurrent single `/price` calls.
@@ -76,3 +109,4 @@ cd frontend && npm install && npm run dev
 - Token index 0 = YES, index 1 = NO (Polymarket convention).
 - Bot strategies receive enriched market dicts — they must check `yes_price`/`no_price` for None before using them.
 - Adding a new strategy: implement `BaseStrategy`, register it in `bot/manager.py:STRATEGIES`, add it to the `STRATEGIES` array in `frontend/src/components/BotControl.tsx`.
+- Bot auto-resumes on backend restart if it was running — `enabled` flag is persisted in `bot_config` and checked in `main.py` lifespan.
